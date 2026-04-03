@@ -7,8 +7,10 @@ describe('Zustand stores initialize empty', () => {
   it('useSimStore starts with empty assets and idle status', () => {
     const state = useSimStore.getState()
     expect(state.assets).toEqual([])
+    expect(state.contacts).toEqual([])
     expect(state.tick).toBe(0)
     expect(state.status).toBe('idle')
+    expect(state.wsStatus).toBe('disconnected')
   })
 
   it('useMissionStore starts with no mission', () => {

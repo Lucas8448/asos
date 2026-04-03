@@ -19,8 +19,16 @@ vi.mock('maplibre-gl', () => {
     resize: vi.fn(),
   }))
 
+  const MockPopup = vi.fn().mockImplementation(() => ({
+    setLngLat: vi.fn().mockReturnThis(),
+    setHTML: vi.fn().mockReturnThis(),
+    addTo: vi.fn().mockReturnThis(),
+    remove: vi.fn(),
+  }))
+
   return {
-    default: { Map: MockMap },
+    default: { Map: MockMap, Popup: MockPopup },
     Map: MockMap,
+    Popup: MockPopup,
   }
 })
