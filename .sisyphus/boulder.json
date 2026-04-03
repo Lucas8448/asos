@@ -1,0 +1,9 @@
+{
+  "active_plan": ".sisyphus/plans/asos-swarm-orchestrator.md",
+  "plan_name": "Autonomous Swarm Orchestrator Sandbox (ASOS)",
+  "started_at": "2026-04-03T00:00:00Z",
+  "current_phase": 1,
+  "current_tasks": ["T1", "T2", "T3", "T4", "T5", "T6", "T7"],
+  "completed_tasks": [],
+  "session_ids": {}
+}

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.env
+*.db
+*.duckdb
+.sisyphus/evidence/
+.turbo/
+.vite/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/

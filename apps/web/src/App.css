@@ -1,0 +1,93 @@
+/* ── App layout ── */
+.app-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--header-height);
+  padding: 0 12px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.app-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--color-accent);
+}
+
+.app-subtitle {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+/* ── 8-panel CSS Grid ──
+   Layout (4 cols x 2 rows):
+   ┌──────────┬───────────┬──────────────┬───────────────┐
+   │  Theater  │  Team     │  Planning    │ Explainability│
+   │  (map)    │  Command  │              │               │
+   ├──────────┼───────────┼──────────────┼───────────────┤
+   │  Replay  │  Metrics  │  Alerts      │ Swarm Roster  │
+   └──────────┴───────────┴──────────────┴───────────────┘
+*/
+.grid-container {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  grid-template-rows: 1.2fr 0.8fr;
+  gap: var(--panel-gap);
+  padding: var(--panel-gap);
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── Panel slots ── */
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--panel-radius);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.panel-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.panel-placeholder {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  opacity: 0.4;
+}
+
+/* Theater map fills its panel */
+[data-panel='live-theater'] {
+  position: relative;
+}

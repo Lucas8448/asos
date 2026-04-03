@@ -1,0 +1,106 @@
+services:
+  redpanda-0:
+    image: docker.redpanda.com/redpandadata/redpanda:v26.1.1
+    command:
+      - redpanda
+      - start
+      - --mode
+      - dev-container
+      - --smp
+      - "1"
+      - --memory
+      - 512M
+      - --overprovisioned
+      - --kafka-addr
+      - internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr
+      - internal://redpanda-0:9092,external://localhost:19092
+      - --schema-registry-addr
+      - internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --pandaproxy-addr
+      - internal://0.0.0.0:8082,external://0.0.0.0:18082
+    ports:
+      - "19092:19092"
+      - "18081:18081"
+      - "18082:18082"
+      - "19644:9644"
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "health", "--api-urls", "http://localhost:9644"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:v3.7.0
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_BROKERS: "redpanda-0:9092"
+    depends_on:
+      redpanda-0:
+        condition: service_healthy
+
+  init-topics:
+    image: docker.redpanda.com/redpandadata/redpanda:v26.1.1
+    depends_on:
+      redpanda-0:
+        condition: service_healthy
+    entrypoint: /bin/bash
+    command: /scripts/init-topics.sh
+    volumes:
+      - ./scripts:/scripts:ro
+    restart: "no"
+
+  sim-engine:
+    build:
+      context: ./services/sim-engine
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      REDPANDA_BROKERS: "redpanda-0:9092"
+      DATABASE_URL: "sqlite+aiosqlite:///data/asos.db"
+      DUCKDB_PATH: "/data/asos.duckdb"
+    depends_on:
+      redpanda-0:
+        condition: service_healthy
+    volumes:
+      - sim-data:/data
+
+  orchestrator:
+    build:
+      context: ./services/orchestrator
+    ports:
+      - "8001:8001"
+    env_file: .env
+    environment:
+      REDPANDA_BROKERS: "redpanda-0:9092"
+      DATABASE_URL: "sqlite+aiosqlite:///data/asos.db"
+    depends_on:
+      redpanda-0:
+        condition: service_healthy
+    volumes:
+      - orch-data:/data
+
+  copilot-intent:
+    build:
+      context: ./services/copilot-intent
+    ports:
+      - "8002:8002"
+    env_file: .env
+    environment:
+      REDPANDA_BROKERS: "redpanda-0:9092"
+      DATABASE_URL: "sqlite+aiosqlite:///data/asos.db"
+    depends_on:
+      redpanda-0:
+        condition: service_healthy
+    volumes:
+      - copilot-data:/data
+
+volumes:
+  redpanda-data:
+  sim-data:
+  orch-data:
+  copilot-data:
