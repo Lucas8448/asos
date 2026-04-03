@@ -25,6 +25,8 @@ interface SimState {
   tick: number
   status: 'idle' | 'running' | 'paused' | 'complete'
   wsStatus: 'connecting' | 'connected' | 'disconnected' | 'error'
+  activeTeamFilter: string | null
+  setActiveTeamFilter: (teamId: string | null) => void
   setAssets: (assets: AssetState[]) => void
   setTick: (tick: number) => void
   setStatus: (status: SimState['status']) => void
@@ -40,6 +42,8 @@ export const useSimStore = create<SimState>((set) => ({
   tick: 0,
   status: 'idle',
   wsStatus: 'disconnected',
+  activeTeamFilter: null,
+  setActiveTeamFilter: (teamId) => set({ activeTeamFilter: teamId }),
   setAssets: (assets) => set({ assets }),
   setTick: (tick) => set({ tick }),
   setStatus: (status) => set({ status }),
@@ -57,21 +61,27 @@ export const useSimStore = create<SimState>((set) => ({
           set({
             tick: data.tick,
             assets: (data.assets ?? []).map((a: Record<string, unknown>) => ({
-              id: a.asset_id ?? a.id,
-              team_id: a.team_id ?? '',
-              asset_class: a.asset_class ?? 'scout',
-              position: a.position ?? { x: 0, y: 0 },
-              heading: a.heading ?? 0,
-              speed: a.speed ?? 0,
-              battery: a.battery ?? 1,
-              comms_quality: a.comms_quality ?? 1,
-              state: a.state ?? 'idle',
+              id: String(a.asset_id ?? a.id ?? ''),
+              team_id: String(a.team_id ?? ''),
+              asset_class: (a.asset_class as 'scout' | 'relay' | 'observer') ?? 'scout',
+              position: (a.position as { x: number; y: number }) ?? { x: 0, y: 0 },
+              heading: Number(a.heading ?? 0),
+              speed: Number(a.speed ?? 0),
+              battery: Number(a.battery ?? 1),
+              comms_quality: Number(a.comms_quality ?? 1),
+              state: String(a.state ?? 'idle'),
             })),
-            contacts: data.contacts ?? [],
+            contacts: (data.contacts ?? []).map((c: Record<string, unknown>) => ({
+              id: String(c.id ?? ''),
+              pos: (c.pos as { x: number; y: number }) ?? { x: 0, y: 0 },
+              asset_class: String(c.asset_class ?? ''),
+              confidence: Number(c.confidence ?? 0),
+            })),
             status: 'running',
           })
         }
-      } catch {
+      } catch (err) {
+        console.error(err)
       }
     }
   },
@@ -83,3 +93,67 @@ export const useSimStore = create<SimState>((set) => ({
     set({ wsStatus: 'disconnected' })
   },
 }))
+
+export interface TeamSnapshot {
+  teamId: string
+  role: string
+  assetCount: number
+  avgBattery: number
+  avgComms: number
+  status: 'nominal' | 'degraded' | 'critical'
+  assetIds: string[]
+}
+
+export function deriveTeams(assets: AssetState[]): TeamSnapshot[] {
+  const teamsMap = new Map<string, AssetState[]>()
+  
+  for (const asset of assets) {
+    if (!asset.team_id) continue
+    if (!teamsMap.has(asset.team_id)) {
+      teamsMap.set(asset.team_id, [])
+    }
+    teamsMap.get(asset.team_id)!.push(asset)
+  }
+
+  const teams: TeamSnapshot[] = []
+  
+  for (const [teamId, teamAssets] of Array.from(teamsMap.entries())) {
+    if (teamAssets.length === 0) continue
+
+    let totalBattery = 0
+    let totalComms = 0
+    let lostLinkCount = 0
+    const assetIds: string[] = []
+
+    for (const asset of teamAssets) {
+      totalBattery += asset.battery
+      totalComms += asset.comms_quality
+      if (asset.state === 'lost_link') {
+        lostLinkCount++
+      }
+      assetIds.push(asset.id)
+    }
+
+    const avgBattery = totalBattery / teamAssets.length
+    const avgComms = totalComms / teamAssets.length
+
+    let status: 'nominal' | 'degraded' | 'critical' = 'nominal'
+    if (lostLinkCount >= 2) {
+      status = 'critical'
+    } else if (avgBattery < 0.3 || avgComms < 0.5) {
+      status = 'degraded'
+    }
+
+    teams.push({
+      teamId,
+      role: 'search',
+      assetCount: teamAssets.length,
+      avgBattery,
+      avgComms,
+      status,
+      assetIds
+    })
+  }
+
+  return teams.sort((a, b) => a.teamId.localeCompare(b.teamId))
+}

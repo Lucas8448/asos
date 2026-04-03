@@ -17,6 +17,7 @@ export default function TheaterMap() {
   const mapRef = useRef<maplibregl.Map | null>(null)
   const popupRef = useRef<maplibregl.Popup | null>(null)
   const assets = useSimStore((s) => s.assets)
+  const activeTeamFilter = useSimStore((s) => s.activeTeamFilter)
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
@@ -79,7 +80,11 @@ export default function TheaterMap() {
     const source = map.getSource('assets') as maplibregl.GeoJSONSource | undefined
     if (!source) return
 
-    const features = assets.map((a) => {
+    const filteredAssets = activeTeamFilter
+      ? assets.filter((a) => a.team_id === activeTeamFilter)
+      : assets
+
+    const features = filteredAssets.map((a) => {
       const [lng, lat] = gridToLngLat(a.position.x, a.position.y)
       return {
         type: 'Feature' as const,
@@ -89,7 +94,32 @@ export default function TheaterMap() {
     })
 
     source.setData({ type: 'FeatureCollection', features })
-  }, [assets])
+  }, [assets, activeTeamFilter])
 
-  return <div ref={containerRef} className="theater-map" data-testid="theater-map" style={{ width: '100%', height: '100%' }} />
+  return (
+    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      {activeTeamFilter && (
+        <div 
+          data-testid="map-filter-badge"
+          style={{
+            position: 'absolute',
+            top: '10px',
+            right: '10px',
+            zIndex: 10,
+            backgroundColor: 'var(--color-accent, #3b82f6)',
+            color: 'var(--color-surface, #1e1e1e)',
+            padding: '4px 8px',
+            borderRadius: '4px',
+            fontSize: '12px',
+            fontWeight: 'bold',
+            boxShadow: '0 2px 4px rgba(0,0,0,0.5)',
+            pointerEvents: 'none'
+          }}
+        >
+          FILTER: {activeTeamFilter}
+        </div>
+      )}
+      <div ref={containerRef} className="theater-map" data-testid="theater-map" style={{ width: '100%', height: '100%' }} />
+    </div>
+  )
 }

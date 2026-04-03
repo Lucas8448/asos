@@ -1,4 +1,5 @@
 import TheaterMap from './components/TheaterMap'
+import { TeamPanel } from './components/TeamPanel'
 import './App.css'
 
 const PANELS = [
@@ -17,6 +18,14 @@ function PanelSlot({ id, label }: { id: string; label: string }) {
     return (
       <section className="panel" data-panel={id}>
         <TheaterMap />
+      </section>
+    )
+  }
+
+  if (id === 'team-command') {
+    return (
+      <section className="panel" data-panel={id}>
+        <TeamPanel />
       </section>
     )
   }
