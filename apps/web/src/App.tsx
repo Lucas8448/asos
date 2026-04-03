@@ -2,6 +2,8 @@ import TheaterMap from './components/TheaterMap'
 import { TeamPanel } from './components/TeamPanel'
 import { PlanningPanel } from './components/PlanningPanel'
 import { ExplainabilityPanel } from './components/ExplainabilityPanel'
+import { ReplayPanel } from './components/ReplayPanel'
+import { MetricsPanel } from './components/MetricsPanel'
 import './App.css'
 
 const PANELS = [
@@ -44,6 +46,22 @@ function PanelSlot({ id, label }: { id: string; label: string }) {
     return (
       <section className="panel" data-panel={id}>
         <ExplainabilityPanel />
+      </section>
+    )
+  }
+
+  if (id === 'replay') {
+    return (
+      <section className="panel" data-panel={id}>
+        <ReplayPanel />
+      </section>
+    )
+  }
+
+  if (id === 'metrics') {
+    return (
+      <section className="panel" data-panel={id}>
+        <MetricsPanel />
       </section>
     )
   }

@@ -127,3 +127,39 @@ class ReplayFrameWriter:
         )
         columns = [desc[0] for desc in result.description]
         return [dict(zip(columns, row)) for row in result.fetchall()]
+
+    def query_frames_paginated(
+        self,
+        mission_id: str,
+        from_tick: int = 0,
+        to_tick: int = 10000,
+        limit: int = 100,
+    ) -> list[dict]:
+        conn = _get_conn()
+        result = conn.execute(
+            "SELECT frame_id, mission_id, tick, timestamp FROM replay_frames "
+            "WHERE mission_id = ? AND tick >= ? AND tick <= ? ORDER BY tick LIMIT ?",
+            [mission_id, from_tick, to_tick, limit],
+        )
+        columns = [desc[0] for desc in result.description]
+        return [dict(zip(columns, row)) for row in result.fetchall()]
+
+    def get_frame_count(self, mission_id: str) -> int:
+        conn = _get_conn()
+        result = conn.execute(
+            "SELECT COUNT(*) FROM replay_frames WHERE mission_id = ?",
+            [mission_id],
+        )
+        return result.fetchone()[0]
+
+    def get_full_frame(self, mission_id: str, tick: int) -> dict | None:
+        conn = _get_conn()
+        result = conn.execute(
+            "SELECT * FROM replay_frames WHERE mission_id = ? AND tick = ?",
+            [mission_id, tick],
+        )
+        columns = [desc[0] for desc in result.description]
+        rows = result.fetchall()
+        if not rows:
+            return None
+        return dict(zip(columns, rows[0]))

@@ -26,10 +26,17 @@ interface SimState {
   status: 'idle' | 'running' | 'paused' | 'complete'
   wsStatus: 'connecting' | 'connected' | 'disconnected' | 'error'
   activeTeamFilter: string | null
+  replayMode: boolean
+  replaySessionId: string | null
+  replayTick: number
+  replayTotalFrames: number
   setActiveTeamFilter: (teamId: string | null) => void
   setAssets: (assets: AssetState[]) => void
   setTick: (tick: number) => void
   setStatus: (status: SimState['status']) => void
+  setReplayMode: (mode: boolean) => void
+  setReplaySession: (sessionId: string | null, totalFrames?: number) => void
+  setReplayTick: (tick: number) => void
   connect: (url: string) => void
   disconnect: () => void
 }
@@ -43,10 +50,17 @@ export const useSimStore = create<SimState>((set) => ({
   status: 'idle',
   wsStatus: 'disconnected',
   activeTeamFilter: null,
+  replayMode: false,
+  replaySessionId: null,
+  replayTick: 0,
+  replayTotalFrames: 0,
   setActiveTeamFilter: (teamId) => set({ activeTeamFilter: teamId }),
   setAssets: (assets) => set({ assets }),
   setTick: (tick) => set({ tick }),
   setStatus: (status) => set({ status }),
+  setReplayMode: (mode) => set({ replayMode: mode }),
+  setReplaySession: (sessionId, totalFrames = 0) => set({ replaySessionId: sessionId, replayTotalFrames: totalFrames }),
+  setReplayTick: (tick) => set({ replayTick: tick }),
   connect: (url: string) => {
     if (ws) ws.close()
     set({ wsStatus: 'connecting' })
