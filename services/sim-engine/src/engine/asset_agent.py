@@ -1,5 +1,8 @@
 from dataclasses import dataclass, field
 import math
+import random
+
+from src.engine.gps import GPSModel
 
 
 @dataclass
@@ -13,6 +16,7 @@ class AssetSnapshot:
     comms_quality: float = 1.0
     state: str = "idle"
     team_id: str = ""
+    reported_pos: tuple[float, float] | None = None
 
 
 class AssetAgent:
@@ -37,7 +41,10 @@ class AssetAgent:
         self.waypoint: tuple[float, float] | None = None
         self.lost_link_ticks: int = 0
         self.sensor_contacts: list[str] = []
+        self.consecutive_dropped_commands: int = 0
         self._pre_lost_link_state: str = "idle"
+        self.gps = GPSModel()
+        self.rng = random.Random(hash(asset_id))
 
     def assign_waypoint(self, wp: tuple[float, float]) -> None:
         self.waypoint = wp
@@ -111,9 +118,12 @@ class AssetAgent:
                 }
             )
 
+        self.gps.tick_drift(self.state == "lost_link")
+
         return events
 
     def to_snapshot(self) -> AssetSnapshot:
+        rp = self.gps.apply_drift(self.pos, self.comms_quality, self.rng)
         return AssetSnapshot(
             id=self.asset_id,
             pos=self.pos,
@@ -124,14 +134,17 @@ class AssetAgent:
             comms_quality=self.comms_quality,
             state=self.state,
             team_id=self.team_id,
+            reported_pos=rp,
         )
 
     def to_telemetry(self) -> dict:
+        rp = self.gps.apply_drift(self.pos, self.comms_quality, self.rng)
         return {
             "event_type": "asset_telemetry",
             "asset_id": self.asset_id,
             "timestamp": 0.0,
             "position": {"x": self.pos[0], "y": self.pos[1]},
+            "reported_pos": {"x": rp[0], "y": rp[1]},
             "battery": self.battery,
             "comms_quality": self.comms_quality,
             "state": self.state,

@@ -1,4 +1,6 @@
+import asyncio
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from src.api.health import router as health_router
@@ -21,7 +23,17 @@ async def lifespan(app: FastAPI):
     else:
         app.state.llm_provider = MockLLMProvider()
     await init_db()
+
+    from src.alert_subscriber import AlertSubscriber
+    subscriber = AlertSubscriber(app.state.llm_provider)
+    await subscriber.start()
+    task = asyncio.create_task(subscriber.run())
+    app.state.alert_subscriber = subscriber
+
     yield
+
+    await subscriber.stop()
+    task.cancel()
 
 
 app = FastAPI(title="copilot-intent", version="0.1.0", lifespan=lifespan)

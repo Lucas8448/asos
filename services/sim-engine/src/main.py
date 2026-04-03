@@ -11,6 +11,7 @@ from src.api.constraints import router as constraints_router
 from src.api.threat_zones import router as threat_zones_router
 from src.api.sim import router as sim_router
 from src.api.ws import router as ws_router
+from src.api.zones import router as zones_router
 from src.db import engine
 from src.models import Base
 
@@ -33,3 +34,4 @@ app.include_router(constraints_router)
 app.include_router(threat_zones_router)
 app.include_router(sim_router)
 app.include_router(ws_router)
+app.include_router(zones_router)
